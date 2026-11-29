@@ -1,4 +1,5 @@
 import socket
+from concurrent.futures import ThreadPoolExecutor
 
 def scan_port(host, port, timeout=3):
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
@@ -7,9 +8,10 @@ def scan_port(host, port, timeout=3):
 
 if __name__ == "__main__":
     host = "scanme.nmap.org"
-    open_ports = []
-    for port in range(1, 101):
-        if scan_port(host, port) == 0:
-            print(f"Port {port}: open")
-            open_ports.append(port)
+    ports = range(1, 101)
+
+    with ThreadPoolExecutor(max_workers=50) as executor:
+        results = executor.map(lambda p: scan_port(host, p), ports)
+
+    open_ports = [p for p, code in zip(ports, results) if code == 0]
     print(f"Done. Open ports: {open_ports}")
